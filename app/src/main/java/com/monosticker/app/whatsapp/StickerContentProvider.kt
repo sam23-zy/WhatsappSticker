@@ -40,6 +40,9 @@ class StickerContentProvider : ContentProvider() {
         const val STICKER_ACCESSIBILITY_TEXT = "sticker_accessibility_text"
         const val STICKER_SOUND_FILE_NAME = "sticker_sound_file_name"
 
+        /** WhatsApp's limit for static stickers (animated allow 255); the stricter one fits both. */
+        const val MAX_ACCESSIBILITY_TEXT = 125
+
         private const val METADATA = "metadata"
         private const val STICKERS = "stickers"
         private const val STICKERS_ASSET = "stickers_asset"
@@ -103,7 +106,7 @@ class StickerContentProvider : ContentProvider() {
         val cursor = MatrixCursor(STICKER_COLUMNS)
         pack?.stickers?.forEach { s ->
             cursor.addRow(
-                arrayOf<Any?>(s.fileName, s.emojis.joinToString(","), "Stiker ${pack.name}", s.soundFileName),
+                arrayOf<Any?>(s.fileName, s.emojis.joinToString(","), "Stiker ${pack.name}".take(MAX_ACCESSIBILITY_TEXT), s.soundFileName),
             )
         }
         return cursor

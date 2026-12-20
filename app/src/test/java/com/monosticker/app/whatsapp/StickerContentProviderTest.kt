@@ -75,4 +75,17 @@ class StickerContentProviderTest {
         assertNotNull(fd)
         fd!!.close()
     }
+
+    @Test
+    fun accessibilityText_staysWithinWhatsAppLimit_forLongPackNames() {
+        val repo = app.repository
+        val pack = repo.createPack("x".repeat(128), "Saya", PackType.STATIC)
+        repo.addSticker(pack.id, scratch("a.webp"), null, scratch("t.png"))
+
+        provider.query(Uri.parse("content://$authority/stickers/${pack.id}"), null, null, null, null)!!.use { c ->
+            c.moveToFirst()
+            val text = c.getString(c.getColumnIndexOrThrow(StickerContentProvider.STICKER_ACCESSIBILITY_TEXT))
+            org.junit.Assert.assertTrue(text.length <= 125)
+        }
+    }
 }

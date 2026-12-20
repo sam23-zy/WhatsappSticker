@@ -130,7 +130,8 @@ fun PackScreen(
             title = { Text("Hapus paket \"${pack.name}\"?") },
             text = { Text("Semua ${pack.stickers.size} stiker di paket ini akan dihapus dari aplikasi.") },
             confirmButton = {
-                TextButton(onClick = { confirmDeletePack = false; repo.deletePack(pack.id); onBack() }) {
+                // The "pack == null" branch above navigates back once the pack is gone.
+                TextButton(onClick = { confirmDeletePack = false; repo.deletePack(pack.id) }) {
                     Text("Hapus paket", color = Mono.Red)
                 }
             },

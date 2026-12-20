@@ -27,7 +27,8 @@ fun AppNav() {
             val id = entry.arguments?.getString("id").orEmpty()
             PackScreen(
                 packId = id,
-                onBack = { nav.popBackStack() },
+                // Idempotent: a second call (e.g. while the screen animates out) can't pop Home.
+                onBack = { nav.popBackStack("home", inclusive = false) },
                 onEditPhoto = { nav.navigate("photo/$id?uri=${Uri.encode(it.toString())}") },
                 onEditVideo = { nav.navigate("video/$id?uri=${Uri.encode(it.toString())}") },
             )
