@@ -3,8 +3,12 @@ name: Build APK
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
+
+# actions: write lets the last step delete older runs, so the list keeps one build.
+permissions:
+  contents: read
+  actions: write
 
 concurrency:
   group: build-apk-${{ github.ref }}
@@ -42,3 +46,16 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 14
+
+      # Keep a single run (and APK) in the Actions list: once this build has
+      # succeeded, delete every older finished run of this workflow.
+      - name: Delete older runs
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/actions/workflows/build-apk.yml/runs?per_page=100" \
+            --jq '.workflow_runs[] | select(.id != ${{ github.run_id }} and .status == "completed") | .id' |
+          while read -r id; do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/runs/$id" && echo "deleted run $id"
+          done
