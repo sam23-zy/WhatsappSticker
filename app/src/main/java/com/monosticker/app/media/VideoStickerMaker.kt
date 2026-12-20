@@ -9,6 +9,7 @@ import com.antonkarpenko.ffmpegkit.FFmpegKit
 import com.antonkarpenko.ffmpegkit.FFmpegKitConfig
 import com.antonkarpenko.ffmpegkit.FFprobeKit
 import com.antonkarpenko.ffmpegkit.ReturnCode
+import com.monosticker.app.R
 import com.monosticker.app.data.PackValidator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -19,7 +20,10 @@ import java.util.UUID
 
 data class VideoInfo(val durationMs: Long, val hasAudio: Boolean, val videoCodec: String?)
 
-/** Turns a picked video into a 512×512 animated WebP (≤500 KB) plus an optional Opus sound (≤256 KB). */
+/** The part of one picked video that goes into the sticker. */
+data class ClipCut(val uri: Uri, val startMs: Long, val endMs: Long)
+
+/** Turns picked videos into one 512×512 animated WebP (≤500 KB) plus an optional Opus sound (≤256 KB). */
 class VideoStickerMaker(private val context: Context) {
 
     suspend fun probe(uri: Uri): VideoInfo = withContext(Dispatchers.IO) {
@@ -33,37 +37,52 @@ class VideoStickerMaker(private val context: Context) {
         )
     }
 
-    /** [onProgress] receives 0f..1f. Sound and tray run alongside the video encode. */
+    /**
+     * Merges [cuts] in order with [tools] applied. [onProgress] receives 0f..1f.
+     * The sound runs alongside the video encode; the pack icon is cut from the edited frames.
+     */
     suspend fun make(
-        uri: Uri,
-        startMs: Long,
-        endMs: Long,
+        cuts: List<ClipCut>,
         mode: FitMode,
+        tools: EditTools,
         withSound: Boolean,
         onProgress: (Float) -> Unit = {},
     ): Result<MadeSticker> = withContext(Dispatchers.IO) {
         runCatching {
-            val info = probe(uri)
-            val (start, end) = FfmpegCommands.clampTrim(startMs, endMs, info.durationMs)
-            val dur = end - start
+            require(cuts.isNotEmpty()) { "Pick at least one video." }
+            val specs = cuts.map { cut ->
+                val info = probe(cut.uri)
+                val start = cut.startMs.coerceIn(0, maxOf(0, info.durationMs - FfmpegCommands.MIN_DURATION_MS))
+                val end = cut.endMs.coerceIn(start + 1, maxOf(start + 1, info.durationMs))
+                ClipSpec({ input(cut.uri) }, start, end - start, info.hasAudio, FfmpegCommands.hardwareDecoderFor(info.videoCodec))
+            }
             val work = File(context.cacheDir, "work/${UUID.randomUUID()}")
             // Separate folders so the parallel jobs never share a file.
             fun pipeline(sub: String) = StickerPipeline(::run, File(work, sub))
+            val font = if (tools.text.isNotBlank()) captionFont() else null
             onProgress(0.05f)
 
             coroutineScope {
-                val sound = async {
-                    if (withSound && info.hasAudio) pipeline("sound").makeSound(input(uri), start, dur) else null
-                }
-                val tray = async { shrinkTray(pipeline("tray").makeTray(input(uri), start, mode)) }
-                val sticker = pipeline("video").makeAnimated(
-                    input(uri), start, dur, mode, FfmpegCommands.hardwareDecoderFor(info.videoCodec), onProgress,
-                )
-                MadeSticker(sticker, sound.await(), tray.await()).also { onProgress(1f) }
+                val sound = async { if (withSound) pipeline("sound").makeSoundFromClips(specs, tools) else null }
+                val video = pipeline("video")
+                val trayPng = File(work, "video/tray.png")
+                val sticker = video.makeAnimatedFromClips(specs, mode, tools, font, onProgress, trayOut = trayPng)
+                MadeSticker(sticker, sound.await(), shrinkTray(trayPng)).also { onProgress(1f) }
             }
         }.recoverCatching { e ->
             throw StickerMakeException(e.message ?: "Couldn't make the sticker.")
         }
+    }
+
+    /** The app's display font as a file FFmpeg's drawtext can open. */
+    private fun captionFont(): File {
+        val file = File(context.cacheDir, "caption_font.ttf")
+        if (file.length() == 0L) {
+            context.resources.openRawResource(R.font.bricolage_extrabold).use { inp ->
+                file.outputStream().use { inp.copyTo(it) }
+            }
+        }
+        return file
     }
 
     /** A fresh SAF descriptor per command: FFmpegKit closes it when the session ends. */

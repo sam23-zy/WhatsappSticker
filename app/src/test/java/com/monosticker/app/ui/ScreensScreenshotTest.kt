@@ -19,7 +19,13 @@ import com.monosticker.app.data.PackIssue
 import com.monosticker.app.data.PackType
 import com.monosticker.app.data.Sticker
 import com.monosticker.app.data.StickerPack
+import com.monosticker.app.media.EditTools
 import com.monosticker.app.media.FitMode
+import com.monosticker.app.media.TextColor
+import com.monosticker.app.media.TextPosition
+import com.monosticker.app.media.VideoEffect
+import com.monosticker.app.ui.editor.ClipUi
+import com.monosticker.app.ui.editor.VideoEditorActions
 import com.monosticker.app.ui.editor.VideoEditorContent
 import com.monosticker.app.ui.editor.VideoEditorUiState
 import com.monosticker.app.ui.home.HomeContent
@@ -130,8 +136,14 @@ class ScreensScreenshotTest {
     }
 
     private val editorState = VideoEditorUiState(
-        durationMs = 14_000, startMs = 2_000, endMs = 8_500, hasAudio = true, withSound = true,
-        mode = FitMode.CROP, progress = null, error = null,
+        clips = listOf(
+            ClipUi("clip-a", 14_000, 2_000, 6_500, hasAudio = true),
+            ClipUi("clip-b", 6_000, 0, 3_000, hasAudio = false),
+            ClipUi("clip-c", 9_000, 1_000, 2_500, hasAudio = true),
+        ),
+        selected = 1,
+        tools = EditTools(speed = 1.5f, effect = VideoEffect.MONO, boomerang = false, text = "MONDAY MOOD", textColor = TextColor.YELLOW),
+        mode = FitMode.CROP,
     )
 
     @Composable private fun fakePreview(modifier: Modifier) {
@@ -139,10 +151,18 @@ class ScreensScreenshotTest {
     }
 
     @Test fun video_editor_phone() = shot("video_editor_phone", true, phone) {
-        VideoEditorContent(editorState, preview = { fakePreview(it) }, onTrimChange = {}, onSoundToggle = {}, onModeChange = {}, onSave = {}, onBack = {})
+        VideoEditorContent(editorState, preview = { fakePreview(it) }, actions = VideoEditorActions())
+    }
+
+    /** Tall enough to show the whole tools column. */
+    @Test fun video_editor_tools_light_phone() = shot("video_editor_tools_light_phone", false, "w400dp-h2200dp-xhdpi") {
+        VideoEditorContent(
+            editorState.withTools(editorState.tools.copy(boomerang = true, rotation = 90, textPosition = TextPosition.TOP)),
+            preview = { fakePreview(it) }, actions = VideoEditorActions(),
+        )
     }
 
     @Test fun video_editor_saving_tablet() = shot("video_editor_saving_tablet", true, tablet) {
-        VideoEditorContent(editorState.copy(progress = 0.45f), preview = { fakePreview(it) }, onTrimChange = {}, onSoundToggle = {}, onModeChange = {}, onSave = {}, onBack = {})
+        VideoEditorContent(editorState.copy(progress = 0.45f), preview = { fakePreview(it) }, actions = VideoEditorActions())
     }
 }

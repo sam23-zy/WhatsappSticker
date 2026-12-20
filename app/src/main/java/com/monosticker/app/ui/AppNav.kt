@@ -30,7 +30,7 @@ fun AppNav() {
                 // Idempotent: a second call (e.g. while the screen animates out) can't pop Home.
                 onBack = { nav.popBackStack("home", inclusive = false) },
                 onEditPhoto = { nav.navigate("photo/$id?uri=${Uri.encode(it.toString())}") },
-                onEditVideo = { nav.navigate("video/$id?uri=${Uri.encode(it.toString())}") },
+                onEditVideo = { uris -> nav.navigate("video/$id?uris=${Uri.encode(uris.joinToString("\n"))}") },
             )
         }
         composable("photo/{id}?uri={uri}", arguments = editorArgs) { entry ->
@@ -41,10 +41,16 @@ fun AppNav() {
                 onBack = { nav.popBackStack() },
             )
         }
-        composable("video/{id}?uri={uri}", arguments = editorArgs) { entry ->
+        composable(
+            "video/{id}?uris={uris}",
+            arguments = listOf(
+                navArgument("id") { type = NavType.StringType },
+                navArgument("uris") { type = NavType.StringType },
+            ),
+        ) { entry ->
             VideoEditorScreen(
                 packId = entry.arguments?.getString("id").orEmpty(),
-                uri = Uri.parse(entry.arguments?.getString("uri").orEmpty()),
+                uris = entry.arguments?.getString("uris").orEmpty().split("\n").filter { it.isNotBlank() }.map(Uri::parse),
                 onDone = { nav.popBackStack() },
                 onBack = { nav.popBackStack() },
             )

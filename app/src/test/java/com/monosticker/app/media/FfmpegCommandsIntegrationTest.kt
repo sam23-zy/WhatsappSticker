@@ -35,6 +35,9 @@ class FfmpegCommandsIntegrationTest {
 
         val desktopFfmpeg: (List<String>) -> Boolean = { args -> run("ffmpeg", *args.toTypedArray()).first == 0 }
 
+        private lateinit var silentVideo: File
+        private val font = File("src/main/res/font/bricolage_extrabold.ttf")
+
         @BeforeClass @JvmStatic
         fun makeVideo() {
             assumeTrue(hasFfmpeg())
@@ -45,6 +48,12 @@ class FfmpegCommandsIntegrationTest {
                 "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", video.path,
             )
             assertEquals(log, 0, code)
+            silentVideo = File(tmp.root, "silent.mp4")
+            val (code2, log2) = run(
+                "ffmpeg", "-y", "-f", "lavfi", "-i", "mandelbrot=size=640x480:rate=25", "-t", "4",
+                "-c:v", "libx264", "-pix_fmt", "yuv420p", silentVideo.path,
+            )
+            assertEquals(log2, 0, code2)
         }
 
         private fun probe(file: File, entries: String): String =
@@ -57,6 +66,36 @@ class FfmpegCommandsIntegrationTest {
         assertEquals("VP8X", String(b, 12, 4, Charsets.US_ASCII))
         fun u24(at: Int) = (b[at].toInt() and 0xFF) or ((b[at + 1].toInt() and 0xFF) shl 8) or ((b[at + 2].toInt() and 0xFF) shl 16)
         return (u24(24) + 1) to (u24(27) + 1)
+    }
+
+    private fun clip(f: File, start: Long, dur: Long, audio: Boolean) = ClipSpec({ f.path }, start, dur, audio, null)
+
+    @Test
+    fun twoClipsWithAllTools_makeOneValidSticker() {
+        val p = pipeline()
+        val tools = EditTools(speed = 1.5f, effect = VideoEffect.MONO, rotation = 90, flip = true, boomerang = true, text = "LOL 100%", textPosition = TextPosition.TOP)
+        val out = p.makeAnimatedFromClips(
+            listOf(clip(video, 1_000, 3_000, true), clip(silentVideo, 0, 2_000, false)),
+            FitMode.CROP, tools, font,
+        )
+        assertTrue("size ${out.length()}", out.length() in 1..500 * 1024L)
+        assertEquals(512 to 512, canvasSize(out))
+    }
+
+    @Test
+    fun soundFromClips_fillsSilentClipAndFollowsSpeed() {
+        val tools = EditTools(speed = 2f, boomerang = true)
+        val out = pipeline().makeSoundFromClips(
+            listOf(clip(video, 0, 6_000, true), clip(silentVideo, 0, 4_000, false)), tools,
+        )!!
+        assertTrue(out.length() in 1..256 * 1024L)
+        // (6 s + 4 s) / 2x speed, twice for boomerang = 10 s
+        assertEquals(10.0, probe(out, "format=duration").toDouble(), 0.3)
+    }
+
+    @Test
+    fun soundFromClips_isNullWhenNoClipHasAudio() {
+        assertEquals(null, pipeline().makeSoundFromClips(listOf(clip(silentVideo, 0, 2_000, false)), EditTools()))
     }
 
     private fun pipeline() = StickerPipeline(desktopFfmpeg, tmp.newFolder())

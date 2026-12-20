@@ -27,6 +27,7 @@ import com.monosticker.app.data.PackValidator
 import com.monosticker.app.data.Sticker
 import com.monosticker.app.repository
 import com.monosticker.app.ui.theme.Mono
+import com.monosticker.app.ui.editor.VideoEditorUiState
 import com.monosticker.app.whatsapp.WhatsApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -36,7 +37,7 @@ fun PackScreen(
     packId: String,
     onBack: () -> Unit,
     onEditPhoto: (Uri) -> Unit,
-    onEditVideo: (Uri) -> Unit,
+    onEditVideo: (List<Uri>) -> Unit,
 ) {
     val context = LocalContext.current
     val repo = context.repository
@@ -59,7 +60,10 @@ fun PackScreen(
 
     val addToWhatsApp = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { refresh++ }
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(onEditPhoto) }
-    val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(onEditVideo) }
+    // Several videos at once: they're merged into one sticker in the editor.
+    val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(VideoEditorUiState.MAX_CLIPS)) { uris ->
+        if (uris.isNotEmpty()) onEditVideo(uris)
+    }
 
     val player = remember { ExoPlayer.Builder(context).build() }
     var playing by remember { mutableStateOf<String?>(null) }

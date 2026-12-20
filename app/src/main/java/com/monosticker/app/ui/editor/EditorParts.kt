@@ -105,17 +105,15 @@ fun SectionLabel(text: String, trailing: String? = null) {
     }
 }
 
+/** Black-and-white segmented choice used by every editor setting. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FitModePicker(mode: FitMode, enabled: Boolean, onModeChange: (FitMode) -> Unit) {
-    SectionLabel("Framing")
-    Spacer(Modifier.height(10.dp))
-    val options = listOf(FitMode.CROP to "Fill square", FitMode.FIT to "Show all")
+fun <T> MonoSegmented(options: List<Pair<T, String>>, selected: T, enabled: Boolean, onSelect: (T) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         options.forEachIndexed { i, (value, label) ->
             SegmentedButton(
-                selected = mode == value,
-                onClick = { onModeChange(value) },
+                selected = selected == value,
+                onClick = { onSelect(value) },
                 enabled = enabled,
                 shape = SegmentedButtonDefaults.itemShape(i, options.size),
                 colors = SegmentedButtonDefaults.colors(
@@ -128,9 +126,16 @@ fun FitModePicker(mode: FitMode, enabled: Boolean, onModeChange: (FitMode) -> Un
                     disabledInactiveContentColor = LocalMono.current.muted,
                 ),
                 icon = {},
-            ) { Text(label) }
+            ) { Text(label, maxLines = 1) }
         }
     }
+}
+
+@Composable
+fun FitModePicker(mode: FitMode, enabled: Boolean, onModeChange: (FitMode) -> Unit) {
+    SectionLabel("Framing")
+    Spacer(Modifier.height(10.dp))
+    MonoSegmented(listOf(FitMode.CROP to "Fill square", FitMode.FIT to "Show all"), mode, enabled, onModeChange)
     Spacer(Modifier.height(6.dp))
     Text(
         if (mode == FitMode.CROP) "Trims the longer side so the square is filled." else "Keeps the whole frame with transparent edges.",

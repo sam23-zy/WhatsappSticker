@@ -152,4 +152,71 @@ class FfmpegCommandsTest {
         val last = FfmpegCommands.qualityLadder.lastIndex
         assertEquals(last, FfmpegCommands.nextLadderIndex(last - 1, sizeBytes = 5_000 * 1024L, limit = 500 * 1024L))
     }
+
+    @Test
+    fun intermediate_rotatesAndFlipsBeforeScaling() {
+        val cmd = FfmpegCommands.buildIntermediateCommand("in.mp4", "mid.nut", 0, 5_000, FitMode.CROP, null, rotation = 90, flip = true)
+            .joinToString(" ")
+        assertTrue(cmd.indexOf("transpose=1") in 0 until cmd.indexOf("scale="))
+        assertTrue(cmd.indexOf("hflip") in 0 until cmd.indexOf("scale="))
+    }
+
+    @Test
+    fun compose_concatsClipsAndAppliesTools() {
+        val tools = EditTools(speed = 2f, effect = VideoEffect.MONO, boomerang = true, text = "hi")
+        val args = FfmpegCommands.buildComposeCommand(listOf("a.nut", "b.nut"), "out.nut", tools, FitMode.CROP, "font.ttf", "text.txt")
+        val graph = args[args.indexOf("-filter_complex") + 1]
+        assertTrue(graph.contains("concat=n=2:v=1:a=0"))
+        assertTrue(graph.contains("setpts=PTS/2.0"))
+        assertTrue(graph.contains("colorchannelmixer"))
+        assertTrue(graph.contains("reverse"))
+        assertTrue(graph.contains("drawtext"))
+        assertTrue(graph.contains("textfile='text.txt'"))
+        assertTrue(graph.contains("expansion=none"))
+        assertEquals(2, args.count { it == "-i" })
+        assertTrue(args.joinToString(" ").contains("-t 10.000"))
+    }
+
+    @Test
+    fun compose_withoutTextHasNoDrawtext() {
+        val args = FfmpegCommands.buildComposeCommand(listOf("a.nut"), "out.nut", EditTools(effect = VideoEffect.VIVID), FitMode.FIT, null, null)
+        val graph = args[args.indexOf("-filter_complex") + 1]
+        assertTrue(!graph.contains("drawtext"))
+        assertTrue(args.joinToString(" ").contains("-pix_fmt yuva420p"))
+    }
+
+    @Test
+    fun textFontSize_shrinksForLongText() {
+        assertEquals(64, FfmpegCommands.textFontSize("Hi"))
+        assertTrue(FfmpegCommands.textFontSize("a much longer caption here!") < 64)
+        assertTrue(FfmpegCommands.textFontSize("x".repeat(80)) >= 16)
+        assertTrue(FfmpegCommands.textFontSize("M".repeat(28)) < FfmpegCommands.textFontSize("i".repeat(28)))
+    }
+
+    @Test
+    fun composeAudio_concatsAndAppliesSpeedAndBoomerang() {
+        val args = FfmpegCommands.buildComposeAudioCommand(listOf("a.wav", "b.wav"), "out.opus", EditTools(speed = 1.5f, boomerang = true))
+        val graph = args[args.indexOf("-filter_complex") + 1]
+        assertTrue(graph.contains("concat=n=2:v=0:a=1"))
+        assertTrue(graph.contains("atempo=1.5"))
+        assertTrue(graph.contains("areverse"))
+        assertTrue(graph.contains("loudnorm"))
+        val cmd = args.joinToString(" ")
+        assertTrue(cmd.contains("-c:a libopus") && cmd.contains("-b:a 32k") && cmd.contains("-t 10.000"))
+    }
+
+    @Test
+    fun silence_isMono48kOfGivenLength() {
+        val cmd = FfmpegCommands.buildSilenceCommand("s.wav", 1_500).joinToString(" ")
+        assertTrue(cmd.contains("anullsrc=r=48000:cl=mono"))
+        assertTrue(cmd.contains("-t 1.500"))
+    }
+
+    @Test
+    fun intermediate_forcesSquarePixelsSoClipsCanBeJoined() {
+        listOf(FitMode.CROP, FitMode.FIT).forEach { mode ->
+            val vf = FfmpegCommands.buildIntermediateCommand("in.mp4", "mid.nut", 0, 1_000, mode, null).let { it[it.indexOf("-vf") + 1] }
+            assertTrue(vf, vf.endsWith("setsar=1"))
+        }
+    }
 }
