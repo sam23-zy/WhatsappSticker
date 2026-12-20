@@ -106,7 +106,7 @@ class StickerContentProvider : ContentProvider() {
         val cursor = MatrixCursor(STICKER_COLUMNS)
         pack?.stickers?.forEach { s ->
             cursor.addRow(
-                arrayOf<Any?>(s.fileName, s.emojis.joinToString(","), "Stiker ${pack.name}".take(MAX_ACCESSIBILITY_TEXT), s.soundFileName),
+                arrayOf<Any?>(s.fileName, s.emojis.joinToString(","), "Sticker from ${pack.name}".take(MAX_ACCESSIBILITY_TEXT), s.soundFileName),
             )
         }
         return cursor

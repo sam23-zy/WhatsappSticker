@@ -23,7 +23,7 @@ class ImageStickerMaker(private val context: Context) {
 
     suspend fun make(uri: Uri, mode: FitMode): Result<MadeSticker> = withContext(Dispatchers.IO) {
         runCatching {
-            val source = decode(uri) ?: throw StickerMakeException("Foto tidak bisa dibuka.")
+            val source = decode(uri) ?: throw StickerMakeException("Couldn't open this photo.")
             val work = File(context.cacheDir, "work/${UUID.randomUUID()}").apply { mkdirs() }
 
             val square = render(source, 512, mode)
@@ -32,7 +32,7 @@ class ImageStickerMaker(private val context: Context) {
             while (true) {
                 sticker.outputStream().use { square.compress(webpFormat(), quality, it) }
                 if (sticker.length() <= PackValidator.MAX_STATIC) break
-                if (quality <= 20) throw StickerMakeException("Foto terlalu detail untuk muat di 100 KB.")
+                if (quality <= 20) throw StickerMakeException("This photo is too detailed to fit in 100 KB.")
                 quality -= 10
             }
 

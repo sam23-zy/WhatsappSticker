@@ -42,6 +42,7 @@ import com.monosticker.app.data.StickerPack
 import com.monosticker.app.data.PackValidator
 import com.monosticker.app.ui.components.FannedStack
 import com.monosticker.app.ui.components.SoundBadge
+import com.monosticker.app.ui.components.plural
 import com.monosticker.app.ui.components.stickerCountLabel
 import com.monosticker.app.ui.theme.LocalMono
 import com.monosticker.app.ui.theme.Mono
@@ -74,7 +75,7 @@ fun HomeContent(
         ExtendedFloatingActionButton(
             onClick = onCreatePack,
             icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-            text = { Text("Paket baru") },
+            text = { Text("New pack") },
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
             shape = RoundedCornerShape(50),
@@ -88,10 +89,10 @@ private fun HomeHeader(count: Int) {
     Column(Modifier.padding(bottom = 8.dp)) {
         Text("Mono Sticker", style = MaterialTheme.typography.labelLarge, color = LocalMono.current.muted)
         Spacer(Modifier.height(6.dp))
-        Text("Paket stikermu", style = MaterialTheme.typography.displaySmall)
+        Text("Your sticker packs", style = MaterialTheme.typography.displaySmall)
         Spacer(Modifier.height(4.dp))
         Text(
-            "$count paket. Ketuk satu untuk menambah stiker atau mengirimnya ke WhatsApp.",
+            "${plural(count, "pack", "packs")}. Tap one to add stickers or send it to WhatsApp.",
             style = MaterialTheme.typography.bodyMedium,
             color = LocalMono.current.muted,
         )
@@ -108,7 +109,7 @@ private fun PackCard(pack: StickerPack, models: List<Any>, onClick: () -> Unit) 
         color = mono.raised,
         contentColor = MaterialTheme.colorScheme.onBackground,
         border = BorderStroke(1.dp, mono.hairline),
-        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Buka paket", onClick = onClick),
+        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Open pack", onClick = onClick),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             FannedStack(models, Modifier.width(132.dp))
@@ -122,15 +123,15 @@ private fun PackCard(pack: StickerPack, models: List<Any>, onClick: () -> Unit) 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         SoundBadge(size = 18.dp)
                         Spacer(Modifier.width(6.dp))
-                        Text("$withSound bersuara", style = MaterialTheme.typography.labelMedium)
+                        Text("$withSound with sound", style = MaterialTheme.typography.labelMedium)
                     }
                 } else if (pack.type == PackType.ANIMATED && pack.stickers.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
-                    Text("Tanpa suara", style = MaterialTheme.typography.labelMedium, color = mono.muted)
+                    Text("No sound", style = MaterialTheme.typography.labelMedium, color = mono.muted)
                 }
                 if (missing > 0) {
                     Spacer(Modifier.height(8.dp))
-                    Text("Butuh $missing lagi untuk WhatsApp", style = MaterialTheme.typography.labelMedium, color = Mono.Red)
+                    Text("Needs $missing more for WhatsApp", style = MaterialTheme.typography.labelMedium, color = Mono.Red)
                 }
             }
         }
@@ -145,10 +146,10 @@ private fun EmptyHome(onCreatePack: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         FannedStack(emptyList(), Modifier.size(width = 160.dp, height = 110.dp))
         Spacer(Modifier.height(24.dp))
-        Text("Belum ada paket", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Text("No packs yet", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Buat paket pertama dari foto atau video. Video bisa membawa suaranya ke WhatsApp.",
+            "Make your first pack from photos or videos. Video stickers can bring their sound to WhatsApp.",
             style = MaterialTheme.typography.bodyLarge,
             color = LocalMono.current.muted,
             textAlign = TextAlign.Center,
@@ -157,7 +158,7 @@ private fun EmptyHome(onCreatePack: () -> Unit, modifier: Modifier = Modifier) {
         OutlinedButton(onClick = onCreatePack, border = BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground)) {
             Icon(Icons.Rounded.Add, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("Buat paket")
+            Text("Create pack")
         }
     }
 }

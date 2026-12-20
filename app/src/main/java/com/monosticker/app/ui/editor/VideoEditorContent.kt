@@ -69,10 +69,10 @@ fun VideoEditorContent(
 ) {
     val mono = LocalMono.current
     val busy = state.progress != null
-    EditorScaffold("Stiker video", onBack, preview, modifier = modifier, controls = {
+    EditorScaffold("Video sticker", onBack, preview, modifier = modifier, controls = {
         Column {
             val len = state.endMs - state.startMs
-            SectionLabel("Potongan", "${clock(state.startMs)} sampai ${clock(state.endMs)}")
+            SectionLabel("Clip", "${clock(state.startMs)} to ${clock(state.endMs)}")
             Spacer(Modifier.height(4.dp))
             RangeSlider(
                 value = state.startMs.toFloat()..state.endMs.toFloat(),
@@ -86,7 +86,7 @@ fun VideoEditorContent(
                 ),
             )
             Text(
-                "${seconds(len)} dipakai. WhatsApp membatasi stiker maksimal ${FfmpegCommands.MAX_DURATION_MS / 1000} detik.",
+                "${seconds(len)} selected. WhatsApp stickers can be up to ${FfmpegCommands.MAX_DURATION_MS / 1000} seconds.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = mono.muted,
             )
@@ -96,12 +96,12 @@ fun VideoEditorContent(
                 SoundBadge(size = 32.dp)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Suara", style = MaterialTheme.typography.titleMedium)
+                    Text("Sound", style = MaterialTheme.typography.titleMedium)
                     Text(
                         when {
-                            !state.hasAudio -> "Video ini tidak punya suara."
-                            state.withSound -> "Diputar saat stiker diketuk di WhatsApp."
-                            else -> "Stiker akan bergerak tanpa suara."
+                            !state.hasAudio -> "This video has no sound."
+                            state.withSound -> "Plays when the sticker is tapped in WhatsApp."
+                            else -> "The sticker will move without sound."
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = mono.muted,
@@ -130,4 +130,4 @@ fun VideoEditorContent(
 
 private fun clock(ms: Long): String = String.format(Locale.US, "%d:%02d", ms / 60_000, (ms / 1000) % 60)
 
-private fun seconds(ms: Long): String = String.format(Locale("id"), "%.1f detik", ms / 1000.0)
+private fun seconds(ms: Long): String = String.format(Locale.US, "%.1f s", ms / 1000.0)

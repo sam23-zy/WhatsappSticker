@@ -41,7 +41,7 @@ class PhotoEditorViewModel(app: Application, private val packId: String, private
                     getApplication<Application>().repository.addSticker(packId, made.sticker, null, made.tray)
                     _done.value = true
                 }
-                .onFailure { e -> _state.update { it.copy(progress = null, error = e.message ?: "Gagal membuat stiker.") } }
+                .onFailure { e -> _state.update { it.copy(progress = null, error = e.message ?: "Couldn't make the sticker.") } }
         }
     }
 }
@@ -61,7 +61,7 @@ fun PhotoEditorScreen(packId: String, uri: Uri, onDone: () -> Unit, onBack: () -
         preview = { modifier ->
             AsyncImage(
                 model = uri,
-                contentDescription = "Pratinjau stiker",
+                contentDescription = "Sticker preview",
                 contentScale = if (state.mode == FitMode.CROP) ContentScale.Crop else ContentScale.Fit,
                 modifier = if (state.mode == FitMode.FIT) modifier.padding(0.dp) else modifier,
             )

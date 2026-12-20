@@ -21,13 +21,13 @@ class DeletePackFlowTest {
 
     @Test
     fun deletingPack_returnsToHome() {
-        rule.runOnUiThread { rule.activity.repository.createPack("Hapus saya", "Saya", PackType.STATIC) }
-        rule.onNodeWithText("Hapus saya").performClick()
-        rule.onNodeWithContentDescription("Menu paket").performClick()
-        rule.onNodeWithText("Hapus paket").performClick()
-        rule.onNodeWithText("Hapus paket").performClick()
+        rule.runOnUiThread { rule.activity.repository.createPack("Delete me", "Saya", PackType.STATIC) }
+        rule.onNodeWithText("Delete me").performClick()
+        rule.onNodeWithContentDescription("Pack menu").performClick()
+        rule.onNodeWithText("Delete pack").performClick()
+        rule.onNodeWithText("Delete pack").performClick()
         rule.waitForIdle()
 
-        rule.onNodeWithText("Belum ada paket").assertExists()
+        rule.onNodeWithText("No packs yet").assertExists()
     }
 }

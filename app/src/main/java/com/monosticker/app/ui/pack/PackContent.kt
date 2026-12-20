@@ -104,13 +104,13 @@ fun PackContent(
 private fun PackTopBar(onBack: () -> Unit, onDeletePack: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") }
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
         Spacer(Modifier.weight(1f))
         Box {
-            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Menu paket") }
+            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, contentDescription = "Pack menu") }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 DropdownMenuItem(
-                    text = { Text("Hapus paket", color = Mono.Red) },
+                    text = { Text("Delete pack", color = Mono.Red) },
                     onClick = { menu = false; onDeletePack() },
                 )
             }
@@ -132,7 +132,7 @@ private fun PackHeader(
         Spacer(Modifier.height(12.dp))
         Text(pack.name, style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(4.dp))
-        Text("${stickerCountLabel(pack)}, oleh ${pack.publisher}", style = MaterialTheme.typography.bodyMedium, color = mono.muted)
+        Text("${stickerCountLabel(pack)} by ${pack.publisher}", style = MaterialTheme.typography.bodyMedium, color = mono.muted)
         Spacer(Modifier.height(20.dp))
 
         val ready = issues.isEmpty() && whatsAppInstalled
@@ -145,7 +145,7 @@ private fun PackHeader(
             ) {
                 Icon(Icons.Rounded.Check, contentDescription = null, tint = Mono.Green)
                 Spacer(Modifier.width(8.dp))
-                Text("Sudah di WhatsApp", color = MaterialTheme.colorScheme.onBackground)
+                Text("Added to WhatsApp", color = MaterialTheme.colorScheme.onBackground)
             }
         } else {
             Button(
@@ -158,11 +158,11 @@ private fun PackHeader(
                     disabledContentColor = mono.muted,
                 ),
                 modifier = Modifier.fillMaxWidth().height(52.dp),
-            ) { Text("Tambah ke WhatsApp") }
+            ) { Text("Add to WhatsApp") }
         }
 
         val notes = buildList {
-            if (!whatsAppInstalled) add("WhatsApp belum terpasang di HP ini.")
+            if (!whatsAppInstalled) add("WhatsApp isn't installed on this phone.")
             addAll(issues.map { it.message(pack) })
         }
         notes.forEach { note ->
@@ -172,13 +172,13 @@ private fun PackHeader(
         if (pack.type == PackType.ANIMATED) {
             Spacer(Modifier.height(10.dp))
             Text(
-                "Suara stiker butuh WhatsApp versi terbaru. Ketuk stiker bersuara untuk mendengarnya, tahan untuk menghapus.",
+                "Sticker sounds need the latest WhatsApp. Tap a sticker with sound to hear it, press and hold to delete.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = mono.muted,
             )
         } else {
             Spacer(Modifier.height(10.dp))
-            Text("Tahan stiker untuk menghapus.", style = MaterialTheme.typography.bodyMedium, color = mono.muted)
+            Text("Press and hold a sticker to delete it.", style = MaterialTheme.typography.bodyMedium, color = mono.muted)
         }
     }
 }
@@ -196,7 +196,7 @@ private fun TypeChip(type: PackType) {
     ) {
         Icon(if (animated) Icons.Rounded.Movie else Icons.Rounded.Photo, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(6.dp))
-        Text(if (animated) "Video bergerak" else "Foto", style = MaterialTheme.typography.labelMedium, color = color)
+        Text(if (animated) "Animated video" else "Photos", style = MaterialTheme.typography.labelMedium, color = color)
     }
 }
 
@@ -221,7 +221,7 @@ private fun StickerGrid(
         if (header != null) item(span = { GridItemSpan(maxLineSpan) }) { header() }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Text(
-                "${pack.stickers.size} dari ${PackValidator.MAX_STICKERS}",
+                "${pack.stickers.size} of ${PackValidator.MAX_STICKERS}",
                 style = MaterialTheme.typography.labelMedium,
                 color = LocalMono.current.muted,
             )
@@ -250,12 +250,12 @@ private fun AddTile(type: PackType, onClick: () -> Unit) {
             .aspectRatio(1f)
             .clip(shape)
             .border(1.5.dp, MaterialTheme.colorScheme.onBackground, shape)
-            .clickable(onClickLabel = "Tambah stiker", onClick = onClick),
+            .clickable(onClickLabel = "Add sticker", onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(28.dp))
         Spacer(Modifier.height(4.dp))
-        Text(if (type == PackType.ANIMATED) "Dari video" else "Dari foto", style = MaterialTheme.typography.labelMedium, color = mono.ink)
+        Text(if (type == PackType.ANIMATED) "From video" else "From photo", style = MaterialTheme.typography.labelMedium, color = mono.ink)
     }
 }

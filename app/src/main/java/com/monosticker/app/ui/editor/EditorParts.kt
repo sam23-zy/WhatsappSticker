@@ -59,7 +59,7 @@ fun EditorScaffold(
         val wide = maxWidth >= 600.dp
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali") }
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
                 Text(title, style = MaterialTheme.typography.titleLarge)
             }
             if (wide) {
@@ -108,9 +108,9 @@ fun SectionLabel(text: String, trailing: String? = null) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FitModePicker(mode: FitMode, enabled: Boolean, onModeChange: (FitMode) -> Unit) {
-    SectionLabel("Bingkai")
+    SectionLabel("Framing")
     Spacer(Modifier.height(10.dp))
-    val options = listOf(FitMode.CROP to "Isi kotak", FitMode.FIT to "Utuh")
+    val options = listOf(FitMode.CROP to "Fill square", FitMode.FIT to "Show all")
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
         options.forEachIndexed { i, (value, label) ->
             SegmentedButton(
@@ -133,7 +133,7 @@ fun FitModePicker(mode: FitMode, enabled: Boolean, onModeChange: (FitMode) -> Un
     }
     Spacer(Modifier.height(6.dp))
     Text(
-        if (mode == FitMode.CROP) "Memotong sisi yang lebih panjang supaya penuh." else "Menampilkan semuanya dengan sisi transparan.",
+        if (mode == FitMode.CROP) "Trims the longer side so the square is filled." else "Keeps the whole frame with transparent edges.",
         style = MaterialTheme.typography.bodyMedium,
         color = LocalMono.current.muted,
     )
@@ -153,7 +153,7 @@ fun SaveSection(progress: Float?, error: String?, onSave: () -> Unit) {
             modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)),
         )
         Spacer(Modifier.height(8.dp))
-        Text("Memproses ${(progress * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium, color = LocalMono.current.muted)
+        Text("Processing ${(progress * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium, color = LocalMono.current.muted)
         Spacer(Modifier.height(12.dp))
     }
     Button(
@@ -166,5 +166,5 @@ fun SaveSection(progress: Float?, error: String?, onSave: () -> Unit) {
             disabledContentColor = LocalMono.current.muted,
         ),
         modifier = Modifier.fillMaxWidth().height(52.dp),
-    ) { Text(if (progress == null) "Simpan stiker" else "Menyimpan…") }
+    ) { Text(if (progress == null) "Save sticker" else "Saving…") }
 }

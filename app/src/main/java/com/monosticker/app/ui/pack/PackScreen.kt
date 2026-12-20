@@ -88,7 +88,7 @@ fun PackScreen(
             try {
                 addToWhatsApp.launch(WhatsApp.addPackIntent(context, pack.id, pack.name))
             } catch (e: ActivityNotFoundException) {
-                Toast.makeText(context, "WhatsApp tidak ditemukan.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, "WhatsApp isn't installed.", Toast.LENGTH_LONG).show()
             }
         },
         onAddSticker = {
@@ -114,28 +114,28 @@ fun PackScreen(
     confirmDeleteSticker?.let { s ->
         AlertDialog(
             onDismissRequest = { confirmDeleteSticker = null },
-            title = { Text("Hapus stiker ini?") },
-            text = { Text("Stiker juga hilang dari paket di WhatsApp setelah paket diperbarui.") },
+            title = { Text("Delete this sticker?") },
+            text = { Text("It also disappears from the pack in WhatsApp once the pack updates.") },
             confirmButton = {
                 TextButton(onClick = { repo.removeSticker(pack.id, s.id); confirmDeleteSticker = null }) {
-                    Text("Hapus", color = Mono.Red)
+                    Text("Delete", color = Mono.Red)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmDeleteSticker = null }) { Text("Batal") } },
+            dismissButton = { TextButton(onClick = { confirmDeleteSticker = null }) { Text("Cancel") } },
         )
     }
     if (confirmDeletePack) {
         AlertDialog(
             onDismissRequest = { confirmDeletePack = false },
-            title = { Text("Hapus paket \"${pack.name}\"?") },
-            text = { Text("Semua ${pack.stickers.size} stiker di paket ini akan dihapus dari aplikasi.") },
+            title = { Text("Delete \"${pack.name}\"?") },
+            text = { Text("All ${pack.stickers.size} stickers in this pack will be removed from the app.") },
             confirmButton = {
                 // The "pack == null" branch above navigates back once the pack is gone.
                 TextButton(onClick = { confirmDeletePack = false; repo.deletePack(pack.id) }) {
-                    Text("Hapus paket", color = Mono.Red)
+                    Text("Delete pack", color = Mono.Red)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmDeletePack = false }) { Text("Batal") } },
+            dismissButton = { TextButton(onClick = { confirmDeletePack = false }) { Text("Cancel") } },
         )
     }
 }

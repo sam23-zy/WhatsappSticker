@@ -65,9 +65,9 @@ class ScreensScreenshotTest {
     )
 
     private val packs = listOf(
-        pack("Kucing heboh", PackType.ANIMATED, 7, sounds = true),
-        pack("Reaksi kantor", PackType.STATIC, 12),
-        pack("Baru dibuat", PackType.STATIC, 1),
+        pack("Cat chaos", PackType.ANIMATED, 7, sounds = true),
+        pack("Office reactions", PackType.STATIC, 12),
+        pack("Just started", PackType.STATIC, 1),
     )
 
     private fun shot(name: String, dark: Boolean, qualifiers: String, content: @Composable () -> Unit) {

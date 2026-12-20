@@ -59,22 +59,22 @@ private fun CreatePackDialog(onDismiss: () -> Unit, onCreate: (String, String, P
     val valid = name.isNotBlank() && publisher.isNotBlank()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Paket baru") },
+        title = { Text("New pack") },
         text = {
             Column {
                 OutlinedTextField(
-                    value = name, onValueChange = { name = it.take(128) }, label = { Text("Nama paket") },
+                    value = name, onValueChange = { name = it.take(128) }, label = { Text("Pack name") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
-                    value = publisher, onValueChange = { publisher = it.take(128) }, label = { Text("Nama pembuat") },
+                    value = publisher, onValueChange = { publisher = it.take(128) }, label = { Text("Creator name") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(16.dp))
-                Text("Isi paket", style = MaterialTheme.typography.titleMedium)
+                Text("Pack contents", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
-                val options = listOf(PackType.ANIMATED to "Video + suara", PackType.STATIC to "Foto")
+                val options = listOf(PackType.ANIMATED to "Video + sound", PackType.STATIC to "Photos")
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     options.forEachIndexed { i, (value, label) ->
                         SegmentedButton(
@@ -91,15 +91,15 @@ private fun CreatePackDialog(onDismiss: () -> Unit, onCreate: (String, String, P
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "WhatsApp tidak menggabungkan stiker foto dan video dalam satu paket.",
+                    "WhatsApp doesn't mix photo and video stickers in one pack.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocalMono.current.muted,
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = { onCreate(name, publisher, type) }, enabled = valid) { Text("Buat paket") }
+            TextButton(onClick = { onCreate(name, publisher, type) }, enabled = valid) { Text("Create pack") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

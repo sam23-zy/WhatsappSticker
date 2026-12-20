@@ -89,7 +89,7 @@ class VideoEditorViewModel(app: Application, private val packId: String, private
                 getApplication<Application>().repository.addSticker(packId, made.sticker, made.sound, made.tray)
                 _done.value = true
             }.onFailure { e ->
-                _state.update { it.copy(progress = null, error = e.message ?: "Gagal membuat stiker.") }
+                _state.update { it.copy(progress = null, error = e.message ?: "Couldn't make the sticker.") }
             }
         }
     }

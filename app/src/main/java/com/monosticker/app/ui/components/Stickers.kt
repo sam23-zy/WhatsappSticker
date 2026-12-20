@@ -40,7 +40,7 @@ fun SoundBadge(modifier: Modifier = Modifier, size: Dp = 24.dp) {
             .size(size)
             .clip(CircleShape)
             .background(Mono.Yellow)
-            .semantics { contentDescription = "Stiker bersuara" },
+            .semantics { contentDescription = "Sticker with sound" },
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = Mono.Black, modifier = Modifier.size(size * 0.66f))
@@ -66,11 +66,11 @@ fun StickerTile(
             .clip(shape)
             .background(mono.raised)
             .border(if (playing) 2.dp else 1.dp, if (playing) Mono.Yellow else mono.hairline, shape)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Hapus stiker"),
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Delete sticker"),
     ) {
         AsyncImage(
             model = model,
-            contentDescription = "Stiker",
+            contentDescription = "Sticker",
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize().padding(10.dp),
         )

@@ -19,7 +19,7 @@ fun PhotoEditorContent(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    EditorScaffold("Stiker foto", onBack, preview, modifier = modifier, controls = {
+    EditorScaffold("Photo sticker", onBack, preview, modifier = modifier, controls = {
         Column {
             FitModePicker(mode, enabled = progress == null, onModeChange = onModeChange)
             Spacer(Modifier.height(28.dp))
