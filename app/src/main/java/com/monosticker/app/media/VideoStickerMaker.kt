@@ -11,24 +11,29 @@ import com.antonkarpenko.ffmpegkit.FFprobeKit
 import com.antonkarpenko.ffmpegkit.ReturnCode
 import com.monosticker.app.data.PackValidator
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
-data class VideoInfo(val durationMs: Long, val hasAudio: Boolean)
+data class VideoInfo(val durationMs: Long, val hasAudio: Boolean, val videoCodec: String?)
 
 /** Turns a picked video into a 512×512 animated WebP (≤500 KB) plus an optional Opus sound (≤256 KB). */
 class VideoStickerMaker(private val context: Context) {
 
     suspend fun probe(uri: Uri): VideoInfo = withContext(Dispatchers.IO) {
-        val info = FFprobeKit.getMediaInformation(FFmpegKitConfig.getSafParameterForRead(context, uri))
-            ?.mediaInformation
+        val info = FFprobeKit.getMediaInformation(input(uri))?.mediaInformation
         val durationMs = ((info?.duration?.toDoubleOrNull() ?: 0.0) * 1000).toLong()
-        val hasAudio = info?.streams.orEmpty().any { it.type == "audio" }
-        VideoInfo(durationMs, hasAudio)
+        val streams = info?.streams.orEmpty()
+        VideoInfo(
+            durationMs = durationMs,
+            hasAudio = streams.any { it.type == "audio" },
+            videoCodec = streams.firstOrNull { it.type == "video" }?.codec,
+        )
     }
 
-    /** [onProgress] receives 0f..1f. */
+    /** [onProgress] receives 0f..1f. Sound and tray run alongside the video encode. */
     suspend fun make(
         uri: Uri,
         startMs: Long,
@@ -38,54 +43,35 @@ class VideoStickerMaker(private val context: Context) {
         onProgress: (Float) -> Unit = {},
     ): Result<MadeSticker> = withContext(Dispatchers.IO) {
         runCatching {
-            val work = File(context.cacheDir, "work/${UUID.randomUUID()}").apply { mkdirs() }
             val info = probe(uri)
             val (start, end) = FfmpegCommands.clampTrim(startMs, endMs, info.durationMs)
             val dur = end - start
-
+            val work = File(context.cacheDir, "work/${UUID.randomUUID()}")
+            // Separate folders so the parallel jobs never share a file.
+            fun pipeline(sub: String) = StickerPipeline(::run, File(work, sub))
             onProgress(0.05f)
-            val sticker = File(work, "sticker.webp")
-            var step = 0
-            val ladder = FfmpegCommands.qualityLadder
-            while (true) {
-                val (fps, quality) = ladder[step]
-                run(FfmpegCommands.buildWebpCommand(input(uri), sticker.path, start, dur, fps, quality, mode))
-                if (sticker.length() in 1..PackValidator.MAX_ANIMATED) break
-                if (step == ladder.lastIndex) {
-                    throw StickerMakeException("Video terlalu ramai untuk muat di 500 KB. Coba potong lebih pendek.")
+
+            coroutineScope {
+                val sound = async {
+                    if (withSound && info.hasAudio) pipeline("sound").makeSound(input(uri), start, dur) else null
                 }
-                step = FfmpegCommands.nextLadderIndex(step, sticker.length(), PackValidator.MAX_ANIMATED)
-                onProgress(0.05f + 0.6f * step / ladder.size)
+                val tray = async { shrinkTray(pipeline("tray").makeTray(input(uri), start, mode)) }
+                val sticker = pipeline("video").makeAnimated(
+                    input(uri), start, dur, mode, FfmpegCommands.hardwareDecoderFor(info.videoCodec), onProgress,
+                )
+                MadeSticker(sticker, sound.await(), tray.await()).also { onProgress(1f) }
             }
-            onProgress(0.7f)
-
-            val sound = if (withSound && info.hasAudio) {
-                val out = File(work, "sound.opus")
-                run(FfmpegCommands.buildAudioCommand(input(uri), out.path, start, dur))
-                out.takeIf { it.length() in 1..PackValidator.MAX_SOUND }
-                    ?: throw StickerMakeException("Suara tidak bisa diproses.")
-            } else {
-                null
-            }
-            onProgress(0.9f)
-
-            val tray = File(work, "tray.png")
-            run(FfmpegCommands.buildTrayFrameCommand(input(uri), tray.path, start, mode))
-            val finalTray = shrinkTray(tray)
-            onProgress(1f)
-            MadeSticker(sticker, sound, finalTray)
+        }.recoverCatching { e ->
+            throw StickerMakeException(e.message ?: "Couldn't make the sticker.")
         }
     }
 
+    /** A fresh SAF descriptor per command: FFmpegKit closes it when the session ends. */
     private fun input(uri: Uri): String =
         if (uri.scheme == "file") uri.path!! else FFmpegKitConfig.getSafParameterForRead(context, uri)
 
-    private fun run(args: List<String>) {
-        val session = FFmpegKit.executeWithArguments(args.toTypedArray())
-        if (!ReturnCode.isSuccess(session.returnCode)) {
-            throw StickerMakeException("Konversi gagal (${session.returnCode}).")
-        }
-    }
+    private fun run(args: List<String>): Boolean =
+        ReturnCode.isSuccess(FFmpegKit.executeWithArguments(args.toTypedArray()).returnCode)
 
     private fun shrinkTray(png: File): File {
         if (png.length() <= PackValidator.MAX_TRAY) return png

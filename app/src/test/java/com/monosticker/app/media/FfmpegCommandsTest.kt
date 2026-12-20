@@ -34,34 +34,8 @@ class FfmpegCommandsTest {
         assertTrue(q.zipWithNext().all { (a, b) -> b < a })
     }
 
-    @Test
-    fun webpCommand_cropMode() {
-        val cmd = FfmpegCommands.buildWebpCommand("in.mp4", "out.webp", 1_500, 4_000, 15, 60, FitMode.CROP)
-            .joinToString(" ")
-        assertTrue(cmd.contains("-c:v libwebp_anim"))
-        assertTrue(cmd.contains("-loop 0"))
-        assertTrue(cmd.contains("-an"))
-        assertTrue(cmd.contains("-ss 1.500"))
-        assertTrue(cmd.contains("-t 4.000"))
-        assertTrue(cmd.contains("fps=15"))
-        assertTrue(cmd.contains("crop=512:512"))
-        assertTrue(cmd.contains("-q:v 60"))
-    }
 
-    @Test
-    fun webpCommand_fitModePadsTransparent() {
-        val cmd = FfmpegCommands.buildWebpCommand("in.mp4", "out.webp", 0, 4_000, 15, 60, FitMode.FIT)
-            .joinToString(" ")
-        assertTrue(cmd.contains("pad=512:512"))
-        assertTrue(cmd.contains("0x00000000"))
-    }
 
-    @Test
-    fun webpCommand_neverExceedsTenSeconds() {
-        val cmd = FfmpegCommands.buildWebpCommand("in.mp4", "out.webp", 0, 60_000, 15, 60, FitMode.CROP)
-            .joinToString(" ")
-        assertTrue(cmd.contains("-t 10.000"))
-    }
 
     @Test
     fun audioCommand_matchesWhatsAppSoundRecipe() {
@@ -84,10 +58,83 @@ class FfmpegCommandsTest {
     }
 
     @Test
-    fun webpCommand_usesFastCompressionLevel() {
-        val cmd = FfmpegCommands.buildWebpCommand("in.mp4", "out.webp", 0, 4_000, 15, 60, FitMode.CROP)
+    fun webpFromIntermediate_usesFastCompressionLevel() {
+        val cmd = FfmpegCommands.buildWebpFromIntermediate("mid.nut", "out.webp", 15, 60, sample = false)
             .joinToString(" ")
-        assertTrue(cmd.contains("-compression_level 4"))
+        assertTrue(cmd.contains("-compression_level 2"))
+        assertTrue(cmd.contains("-c:v libwebp_anim"))
+        assertTrue(cmd.contains("-loop 0"))
+        assertTrue(cmd.contains("fps=15"))
+        assertTrue(!cmd.contains("select"))
+    }
+
+    @Test
+    fun webpSample_selectsSpreadChunks() {
+        val cmd = FfmpegCommands.buildWebpFromIntermediate("mid.nut", "out.webp", 12, 40, sample = true)
+            .joinToString(" ")
+        assertTrue(cmd.contains("select="))
+        assertTrue(cmd.contains("fps=12"))
+    }
+
+    @Test
+    fun intermediate_cropIsOpaqueRawVideoAt15fps() {
+        val cmd = FfmpegCommands.buildIntermediateCommand("in.mp4", "mid.nut", 1_000, 5_000, FitMode.CROP, null)
+            .joinToString(" ")
+        assertTrue(cmd.contains("-c:v rawvideo"))
+        assertTrue(cmd.contains("-pix_fmt yuv420p"))
+        assertTrue(cmd.contains("fps=15"))
+        assertTrue(cmd.contains("crop=512:512"))
+        assertTrue(cmd.contains("-an"))
+        assertTrue(cmd.contains("-t 5.000"))
+    }
+
+    @Test
+    fun intermediate_fitKeepsAlpha() {
+        val cmd = FfmpegCommands.buildIntermediateCommand("in.mp4", "mid.nut", 0, 5_000, FitMode.FIT, null)
+            .joinToString(" ")
+        assertTrue(cmd.contains("-pix_fmt yuva420p"))
+    }
+
+    @Test
+    fun intermediate_putsHardwareDecoderBeforeInput() {
+        val args = FfmpegCommands.buildIntermediateCommand("in.mp4", "mid.nut", 0, 5_000, FitMode.CROP, "hevc_mediacodec")
+        val dec = args.indexOf("hevc_mediacodec")
+        assertTrue(dec > 0 && args[dec - 1] == "-c:v" && dec < args.indexOf("-i"))
+    }
+
+    @Test
+    fun hardwareDecoderFor_mapsCommonCodecs() {
+        assertEquals("h264_mediacodec", FfmpegCommands.hardwareDecoderFor("h264"))
+        assertEquals("hevc_mediacodec", FfmpegCommands.hardwareDecoderFor("hevc"))
+        assertEquals("vp9_mediacodec", FfmpegCommands.hardwareDecoderFor("vp9"))
+        assertEquals(null, FfmpegCommands.hardwareDecoderFor("prores"))
+        assertEquals(null, FfmpegCommands.hardwareDecoderFor(null))
+    }
+
+    @Test
+    fun sampledDuration_isOneFifthOfLongClips() {
+        assertEquals(2_000L, FfmpegCommands.sampledDurationMs(10_000))
+    }
+
+    @Test
+    fun sampledDuration_coversShortClipsWhole() {
+        assertEquals(400L, FfmpegCommands.sampledDurationMs(400))
+        assertEquals(500L, FfmpegCommands.sampledDurationMs(1_000))
+    }
+
+    @Test
+    fun firstFittingStep_findsSmallestFittingIndexWithFewProbes() {
+        val sizes = FfmpegCommands.qualityLadder.indices.map { 1_400_000L - it * 110_000L }
+        var probes = 0
+        val idx = FfmpegCommands.firstFittingStep(limit = 500_000L) { i -> probes++; sizes[i] }
+        assertEquals(sizes.indexOfFirst { it <= 500_000L * 0.92 }, idx)
+        assertTrue("probes=$probes", probes <= 4)
+    }
+
+    @Test
+    fun firstFittingStep_returnsLastStepWhenNothingFits() {
+        val idx = FfmpegCommands.firstFittingStep(limit = 10L) { 1_000_000L }
+        assertEquals(FfmpegCommands.qualityLadder.lastIndex, idx)
     }
 
     @Test

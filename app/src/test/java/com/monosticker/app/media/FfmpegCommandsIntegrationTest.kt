@@ -11,8 +11,8 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * Runs the generated arguments through a desktop ffmpeg (skipped when none is installed),
- * proving the commands produce what WhatsApp accepts.
+ * Runs StickerPipeline against a desktop ffmpeg (skipped when none is installed),
+ * proving the real commands produce what WhatsApp accepts.
  */
 class FfmpegCommandsIntegrationTest {
 
@@ -33,6 +33,8 @@ class FfmpegCommandsIntegrationTest {
             false
         }
 
+        val desktopFfmpeg: (List<String>) -> Boolean = { args -> run("ffmpeg", *args.toTypedArray()).first == 0 }
+
         @BeforeClass @JvmStatic
         fun makeVideo() {
             assumeTrue(hasFfmpeg())
@@ -49,34 +51,42 @@ class FfmpegCommandsIntegrationTest {
             run("ffprobe", "-v", "error", "-show_entries", entries, "-of", "default=nw=1:nk=1", file.path).second.trim()
     }
 
+    /** Width and height from the VP8X chunk of an extended (animated) WebP. */
+    private fun canvasSize(file: File): Pair<Int, Int> {
+        val b = file.readBytes()
+        assertEquals("VP8X", String(b, 12, 4, Charsets.US_ASCII))
+        fun u24(at: Int) = (b[at].toInt() and 0xFF) or ((b[at + 1].toInt() and 0xFF) shl 8) or ((b[at + 2].toInt() and 0xFF) shl 16)
+        return (u24(24) + 1) to (u24(27) + 1)
+    }
+
+    private fun pipeline() = StickerPipeline(desktopFfmpeg, tmp.newFolder())
+
     @Test
-    fun webpLadder_producesAnimated512StickerUnder500KB() {
-        val out = File(tmp.root, "s.webp")
-        val (start, end) = FfmpegCommands.clampTrim(0, 12_000, 12_000)
-        val ok = FfmpegCommands.qualityLadder.any { (fps, q) ->
-            val args = FfmpegCommands.buildWebpCommand(video.path, out.path, start, end - start, fps, q, FitMode.CROP)
-            run("ffmpeg", *args.toTypedArray()).first == 0 && out.length() in 1..500 * 1024L
-        }
-        assertTrue("no ladder step reached 500 KB, last size ${out.length()}", ok)
-        val header = out.readBytes().copyOfRange(0, 64).toString(Charsets.ISO_8859_1)
-        assertTrue(header.startsWith("RIFF") && header.contains("WEBP"))
-        assertTrue("not animated", out.readBytes().toString(Charsets.ISO_8859_1).contains("ANIM"))
+    fun animated_isAnimated512StickerUnder500KB() {
+        val out = pipeline().makeAnimated(video.path, 0, 10_000, FitMode.CROP, hardwareDecoder = null)
+        assertTrue("size ${out.length()}", out.length() in 1..500 * 1024L)
+        val bytes = out.readBytes().toString(Charsets.ISO_8859_1)
+        assertTrue(bytes.startsWith("RIFF") && bytes.contains("WEBP"))
+        assertTrue("not animated", bytes.contains("ANIM"))
+        assertEquals(512 to 512, canvasSize(out))
     }
 
     @Test
-    fun fitMode_producesWebp() {
-        val out = File(tmp.root, "fit.webp")
-        val args = FfmpegCommands.buildWebpCommand(video.path, out.path, 0, 2_000, 10, 40, FitMode.FIT)
-        assertEquals(0, run("ffmpeg", *args.toTypedArray()).first)
-        assertTrue(out.length() > 0)
+    fun animated_usesMostOfTheBudget() {
+        val out = pipeline().makeAnimated(video.path, 0, 10_000, FitMode.CROP, hardwareDecoder = null)
+        // A good fit, not a needlessly blurry one.
+        assertTrue("size ${out.length()}", out.length() >= 250 * 1024L)
     }
 
     @Test
-    fun audio_isMonoOpusUnder256KBAndTenSeconds() {
-        val out = File(tmp.root, "s.opus")
-        val args = FfmpegCommands.buildAudioCommand(video.path, out.path, 0, 12_000)
-        val (code, log) = run("ffmpeg", *args.toTypedArray())
-        assertEquals(log, 0, code)
+    fun animated_fallsBackToSoftwareWhenHardwareDecoderFails() {
+        val out = pipeline().makeAnimated(video.path, 0, 3_000, FitMode.FIT, hardwareDecoder = "no_such_decoder")
+        assertTrue(out.length() in 1..500 * 1024L)
+    }
+
+    @Test
+    fun sound_isMonoOpusUnder256KBAndTenSeconds() {
+        val out = pipeline().makeSound(video.path, 0, 12_000)
         assertTrue(out.length() in 1..256 * 1024L)
         assertEquals("opus", probe(out, "stream=codec_name"))
         assertEquals("1", probe(out, "stream=channels"))
@@ -84,10 +94,8 @@ class FfmpegCommandsIntegrationTest {
     }
 
     @Test
-    fun tray_is96pxPng() {
-        val out = File(tmp.root, "tray.png")
-        val args = FfmpegCommands.buildTrayFrameCommand(video.path, out.path, 500, FitMode.CROP)
-        assertEquals(0, run("ffmpeg", *args.toTypedArray()).first)
+    fun tray_is96pxPngUnder50KB() {
+        val out = pipeline().makeTray(video.path, 500, FitMode.CROP)
         assertEquals("96\n96", probe(out, "stream=width,height").replace("\r", ""))
         assertTrue(out.length() <= 50 * 1024L)
     }
