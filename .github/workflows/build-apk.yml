@@ -31,10 +31,14 @@ jobs:
       - name: Build debug APKs
         run: ./gradlew :app:assembleDebug --no-daemon --console=plain
 
-      - name: Upload APKs
-        uses: actions/upload-artifact@v4
+      - name: Pick the arm64 APK
+        run: cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk "MonoSticker-${{ github.run_number }}.apk"
+
+      # A single, unzipped .apk: the artifact name is the file name.
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
         with:
-          name: MonoSticker-debug-${{ github.run_number }}
-          path: app/build/outputs/apk/debug/*.apk
+          path: MonoSticker-${{ github.run_number }}.apk
+          archive: false
           if-no-files-found: error
           retention-days: 14
