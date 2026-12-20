@@ -9,3 +9,4 @@ build/
 .cxx
 .kotlin/
 .superpowers/
+*.apk
