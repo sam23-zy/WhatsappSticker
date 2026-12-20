@@ -1,0 +1,2 @@
+# FFmpegKit's native code calls back into these Java classes by name.
+-keep class com.antonkarpenko.ffmpegkit.** { *; }
